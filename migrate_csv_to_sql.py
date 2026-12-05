@@ -22,7 +22,7 @@ def clean_value(value: str | None, default: float = 0.0) -> float:
     return value
 
 def migrate_all():
-    """MIgrate the .csv files to the database SQLite3"""
+    """Migrate the .csv files to the database SQLite3"""
 
     # Charge the tables for the database
     init_db()
@@ -60,9 +60,11 @@ def migrate_all():
 
                 # Insert the product in the table and if it exist ignore it
                 db.execute("""INSERT OR IGNORE INTO productos 
-                        (producto, Precio, Contenido, Medida, Cantidad, Presentacion, Minimo)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)""", (product_name, clean_value(product['Precio']), clean_value(product['Contenido']), product['Medida'].strip(), clean_value(product['Cantidad']), product['Presentación'].strip(), clean_value(product['Minimo']))
+                          (producto, precio, contenido, medida, cantidad, presentacion, minimo)
+                          VALUES (?, ?, ?, ?, ?, ?, ?)""", (product_name, clean_value(product['Precio']), clean_value(product['Contenido']), product['Medida'].strip(), clean_value(product['Cantidad']), product['Presentación'].strip(), clean_value(product['Minimo']))
                 )
+
+    if os.path.exists(recipes) and db.execute("SELECT COUNT(*) FROM recetas"):
 
         # Open the receipes file in reading mode
         with open(recipes, mode='r', encoding='utf-8-sig') as recipes_file:
@@ -79,7 +81,27 @@ def migrate_all():
                 if not recipe_name:
                     continue
 
-                db.execute('INSERT INTO recetas (platillo, insumo, cantidad_utilizar, margen)')
-        
+                db.execute("""INSERT OR IGNORE INTO recetas 
+                          (platillo, insumo, cantidad_utilizar, margen) 
+                          VALUES (?, ?, ?, ?)""", (recipe_name, recipe['Insumo'].strip(), clean_value(recipe['Cantidad a utilizar']), clean_value(recipe['Margen'], 40.0))
+                          )
+
+    if os.path.exists(subscriptions):
+
+        with open(subscriptions, mode='r', encoding='utf-8-sig') as subscriptions_file:
+
+            subscriptions_read = csv.DictReader(subscriptions_file)
+
+            for subscription in subscriptions_read:
+
+                subscriber = subscription['Cliente'].strip()
+
+                if not subscriber:
+                    continue
+
+                db.execute("""INSERT OR IGNORE INTO clientes 
+                          (nombre, plan, fecha_inicio, fecha_fin, estado, telefono, cumpleanos, puntos) 
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", (subscriber, subscription['Plan'].strip(), subscription['Fecha_Inicio']))
+            
 if __name__ == '__main__':
     migrate_all()
