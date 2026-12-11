@@ -39,53 +39,46 @@ def migrate_all():
     box = os.path.join(BASE_DIR, 'caja.csv')
     bills = os.path.join(BASE_DIR, 'gastos.csv')
 
-    # Check if the .csv file exist (os.path.exist(path) return True if exist and False if not)
+    # --- Migrate inventary.csv --- #
     if os.path.exists(inventary):
 
-        # Open the inventary file in reading mode
         with open(inventary, mode='r', encoding='utf-8-sig') as inventary_file:
 
-            # Read the .csv file
             inventary_read = csv.DictReader(inventary_file)
 
-            # Iterates over every product (row) in inventary
             for product in inventary_read:
 
                 # Clean spaces on product name 
                 product_name = product['Producto'].strip()
 
-                # Verify if product name isn't empty and if it is continue to the next iteration
                 if not product_name:
                     continue
 
-                # Insert the product in the table and if it exist ignore it
                 db.execute("""INSERT OR IGNORE INTO productos 
                           (producto, precio, contenido, medida, cantidad, presentacion, minimo)
                           VALUES (?, ?, ?, ?, ?, ?, ?)""", (product_name, clean_value(product['Precio']), clean_value(product['Contenido']), product['Medida'].strip(), clean_value(product['Cantidad']), product['Presentación'].strip(), clean_value(product['Minimo']))
                 )
 
-    if os.path.exists(recipes) and db.execute("SELECT COUNT(*) FROM recetas"):
+    # --- Migrate recipes.csv --- #
+    # Validate if recetas is empty by counting the rows
+    if os.path.exists(recipes) and db.execute('SELECT COUNT(*) FROM recetas').fetchone()[0] == 0:
 
-        # Open the receipes file in reading mode
         with open(recipes, mode='r', encoding='utf-8-sig') as recipes_file:
 
-            # Reads the .csv file
             recipes_read = csv.DictReader(recipes_file)
 
-            # Iterates over every recipe in the file
             for recipe in recipes_read:
 
-                # Clean recipe name
                 recipe_name = recipe['Platillo'].strip()
 
                 if not recipe_name:
                     continue
 
-                db.execute("""INSERT OR IGNORE INTO recetas 
-                          (platillo, insumo, cantidad_utilizar, margen) 
+                db.execute("""INSERT INTO recetas 
+                          (producto, insumo, cantidad_utilizar, margen) 
                           VALUES (?, ?, ?, ?)""", (recipe_name, recipe['Insumo'].strip(), clean_value(recipe['Cantidad a utilizar']), clean_value(recipe['Margen'], 40.0))
                           )
-
+    # --- Migrate subscriptions.csv --- #
     if os.path.exists(subscriptions):
 
         with open(subscriptions, mode='r', encoding='utf-8-sig') as subscriptions_file:
@@ -101,7 +94,70 @@ def migrate_all():
 
                 db.execute("""INSERT OR IGNORE INTO clientes 
                           (nombre, plan, fecha_inicio, fecha_fin, estado, telefono, cumpleanos, puntos) 
-                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", (subscriber, subscription['Plan'].strip(), subscription['Fecha_Inicio']))
-            
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", (subscriber, subscription['Plan'].strip(), subscription['Fecha_Inicio'].strip(), subscription['Fecha_Fin'].strip(), subscription['Estado'].strip(), subscription['Telefono'].strip(), subscription['Cumpleanos'].strip(), clean_value(subscription['Puntos']))
+                          )
+    
+    # --- Migrate sells.csv --- #
+    # Validate if recetas is empty by counting the rows
+    if os.path.exists(sells) and db.execute('SELECT COUNT(*) FROM ventas').fetchone()[0] == 0:
+
+        with open(sells, mode='r', encoding='utf-8-sig') as sells_file:
+
+            # Was used the .reader and the index because the columns wasn't have name
+            sells_read = csv.reader(sells_file)
+
+            for sell in sells_read:
+
+                if len(sell) < 6:
+                    continue
+
+                product_sold = sell[0].strip()
+
+                if not product_sold:
+                    continue
+
+                db.execute("""INSERT INTO ventas (producto, fecha, monto, cliente, metodo_pago, num_recibo)
+                           VALUES (?, ?, ?, ?, ?, ?)""", (product_sold, sell[1].strip(), clean_value(sell[2]), sell[3].strip(), sell[4].strip(), sell[5].strip())
+                           )
+
+    # --- Migrate box.csv --- #
+    if os.path.exists(box):
+
+        with open(box, mode='r', encoding='utf-8-sig') as box_file:
+
+            box_read = csv.DictReader(box_file)
+
+            for daily_box in box_read:
+
+                fecha = daily_box['Fecha'].strip()
+
+                if not fecha:
+                    continue
+
+                db.execute("""INSERT OR IGNORE INTO caja (fecha, fondo_inicial, fondo_final_real, diferencia, estado)
+                           VALUES (?, ?, ?, ?, ?)""", (fecha, clean_value(daily_box['Fondo_Inicial']), clean_value(daily_box['Fondo_Final_Real']), clean_value(daily_box['Diferencia']), daily_box['Estado'].strip())
+                           )
+    
+    # --- Migrate bills.csv --- #
+    # Validate if recetas is empty by counting the rows
+    if os.path.exists(bills) and db.execute("""SELECT COUNT(*) FROM gastos""").fetchone()[0] == 0:
+
+        with open(bills, mode='r', encoding='utf-8-sig') as bills_file:
+
+            bills_read = csv.DictReader(bills_file)
+
+            for bill in bills_read:
+
+                fecha = bill['Fecha'].strip()
+
+                if not fecha:
+                    continue
+
+                db.execute("""INSERT INTO gastos (fecha, concepto, monto)
+                           VALUES (?, ?, ?)""", (fecha, bill['Concepto'].strip(), clean_value(bill['Monto']))
+                           )
+
+    connection.commit()
+    connection.close()
 if __name__ == '__main__':
     migrate_all()

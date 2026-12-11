@@ -22,8 +22,8 @@ def init_db() -> None:
     db.execute("""CREATE TABLE IF NOT EXISTS productos (
                 id INTEGER PRIMARY KEY AUTOINCREMENT, 
                 producto TEXT UNIQUE NOT NULL, 
-                precio REAL NOT NULL DEFAULT 0,
-                contenido REAL NOT NULL DEFAULT 1,
+                precio REAL NOT NULL DEFAULT 0 CHECK (precio >= 0),
+                contenido REAL NOT NULL CHECK (contenido > 0),
                 medida TEXT,
                 cantidad REAL NOT NULL DEFAULT 0,
                 presentacion TEXT,
@@ -32,7 +32,7 @@ def init_db() -> None:
 
     db.execute("""CREATE TABLE IF NOT EXISTS recetas (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        platillo TEXT NOT NULL,
+        producto TEXT NOT NULL,
         insumo TEXT NOT NULL,
         cantidad_utilizar REAL NOT NULL DEFAULT 0,
         margen REAL NOT NULL DEFAULT 40.0
@@ -52,7 +52,7 @@ def init_db() -> None:
 
     db.execute("""CREATE TABLE IF NOT EXISTS ventas (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        platillo TEXT NOT NULL,
+        producto TEXT NOT NULL,
         fecha TEXT NOT NULL,
         monto REAL NOT NULL,
         cliente TEXT DEFAULT 'General',
@@ -76,6 +76,11 @@ def init_db() -> None:
         monto REAL NOT NULL DEFAULT 0
     )""")
 
+    # Create indexes on frequently filtered columns
+    db.execute("CREATE INDEX IF NOT EXISTS idx_ventas_fecha ON ventas(fecha)")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_ventas_recibo ON ventas(num_recibo)")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_gastos_fecha ON gastos(fecha)")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_recetas_producto ON recetas(producto)")
     # Save the changes in the permanent memory
     connection.commit()
     # Close the connection withh the database file
