@@ -98,7 +98,7 @@ def migrate_all():
                           )
     
     # --- Migrate sells.csv --- #
-    # Validate if recetas is empty by counting the rows
+    # Validate if ventas is empty by counting the rows
     if os.path.exists(sells) and db.execute('SELECT COUNT(*) FROM ventas').fetchone()[0] == 0:
 
         with open(sells, mode='r', encoding='utf-8-sig') as sells_file:
@@ -139,7 +139,7 @@ def migrate_all():
                            )
     
     # --- Migrate bills.csv --- #
-    # Validate if recetas is empty by counting the rows
+    # Validate if gastos is empty by counting the rows
     if os.path.exists(bills) and db.execute("""SELECT COUNT(*) FROM gastos""").fetchone()[0] == 0:
 
         with open(bills, mode='r', encoding='utf-8-sig') as bills_file:
