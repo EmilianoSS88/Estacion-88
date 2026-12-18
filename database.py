@@ -81,8 +81,10 @@ def init_db() -> None:
     db.execute("CREATE INDEX IF NOT EXISTS idx_ventas_recibo ON ventas(num_recibo)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_gastos_fecha ON gastos(fecha)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_recetas_producto ON recetas(producto)")
+
     # Save the changes in the permanent memory
     connection.commit()
+    
     # Close the connection withh the database file
     connection.close()
 

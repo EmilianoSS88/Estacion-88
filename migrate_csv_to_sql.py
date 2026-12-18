@@ -11,6 +11,7 @@ def clean_value(value: str | None, default: float = 0.0) -> float:
         return default
 
     value = str(value)
+    
     # Clean the value of the extra chars
     value = value.replace(' ', '').replace('$', '').replace(',', '').replace('%','')
 

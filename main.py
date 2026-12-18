@@ -2,13 +2,19 @@ from flask import Flask, render_template
 from config import SECRET_KEY
 from database import get_connection, init_db
 from modules.auth import auth_bp, login_required
+from modules.inventario import inventary_bp
 
+# --- Flask app --- #
 app = Flask(__name__)
 app.secret_key = SECRET_KEY
 
 init_db()
-app.register_blueprint(auth_bp)
 
+# --- Register Blueprints in flask app --- #
+app.register_blueprint(auth_bp)
+app.register_blueprint(inventary_bp)
+
+# --- Index route --- #
 @app.route('/')
 @login_required
 def dashboard():
